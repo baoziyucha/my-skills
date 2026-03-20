@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STATE_ROOT="${WSCTL_STATE_ROOT:-$HOME/.codex-workspaces}"
+MANIFEST="$STATE_ROOT/manifest.json"
+
+if ! command -v codex >/dev/null 2>&1; then
+  echo "[ERROR] codex command not found in PATH." >&2
+  exit 2
+fi
+
+if [[ ! -f "$MANIFEST" ]]; then
+  echo "[ERROR] Manifest not found at $MANIFEST. Run wsctl init first." >&2
+  exit 2
+fi
+
+PROFILE_HOME="$(
+python3 - "$MANIFEST" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = Path(sys.argv[1])
+try:
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+except Exception as exc:
+    print(f"[ERROR] Invalid manifest JSON: {exc}", file=sys.stderr)
+    raise SystemExit(2)
+
+current = data.get("current")
+profiles = data.get("profiles") or {}
+if not current:
+    print("[ERROR] No active profile. Run wsctl switch --name <alias> first.", file=sys.stderr)
+    raise SystemExit(2)
+if current not in profiles:
+    print(f"[ERROR] Active profile '{current}' not found in manifest.", file=sys.stderr)
+    raise SystemExit(2)
+
+home = profiles[current].get("home")
+if not home:
+    print(f"[ERROR] Profile '{current}' has no home configured.", file=sys.stderr)
+    raise SystemExit(2)
+
+print(home)
+PY
+)"
+
+if [[ -z "$PROFILE_HOME" ]]; then
+  echo "[ERROR] Failed to resolve active profile home." >&2
+  exit 2
+fi
+
+export CODEX_HOME="$PROFILE_HOME"
+exec codex "$@"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Commit Organizer"
+  short_description: "按变更意图拆分未提交改动并生成 commit 建议"
+  default_prompt: "Use $git-commit-organizer to analyze the current git diff, group changes into logical commits, and propose Conventional Commit style messages."

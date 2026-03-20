@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Workspace Switcher"
+  short_description: "Switch Codex login workspaces quickly and safely"
+  default_prompt: "Use $codex-workspace-switcher to register and switch Codex workspace identities without repeated logout/login."
